@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node --test test/fees.test.js"
+    "start": "npm run build && node --env-file=.env dist/server.js",
+    "test": "npm run build && node --test test/*.test.js"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
