@@ -24,13 +24,12 @@ The server is a small modular HTTP API with a PostgreSQL-compatible storage boun
 
 The architecture is documented in [architecture.png](docs/architecture.png).
 
-### Neon setup
+### Neon setup (future database adapter)
 
-1. Create a free Neon project and database.
-2. Add `DATABASE_URL=postgresql://...` to the local `.env` file.
-3. Run the statements in [sql/schema.sql](./sql/schema.sql) in the Neon SQL editor.
-4. Keep `D=2` in `.env`; it defines a `55,000 XOF` fee and `2` allowed installments.
-5. Never commit `.env` or a real connection string.
+The current API uses the in-memory `MemoryStore`; `DATABASE_URL` is not read by
+the server and restarting it clears records. The SQL schema describes the
+intended PostgreSQL storage, but a Neon adapter is not implemented yet.
+Implement and test that adapter before using Neon for persistent data.
 
 ### Run and test
 
@@ -43,7 +42,7 @@ Example requests:
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri http://localhost:3000/pupils -ContentType "application/json" -Body '{"name":"Awa Diallo","className":"CM2","guardianName":"Mariama Diallo","guardianPhone":"+224700000000"}'
-Invoke-RestMethod -Method Post -Uri http://localhost:3000/payments -ContentType "application/json" -Body '{"pupilId":"PUPIL_ID","amount":20000,"method":"mobile_money","requestId":"receipt-001"}'
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/payments -ContentType "application/json" -Body '{"pupilId":"PUPIL_ID","amount":20000,"method":"cash","requestId":"receipt-001"}'
 Invoke-RestMethod -Uri http://localhost:3000/pupils/PUPIL_ID/balance
 ```
 
@@ -57,3 +56,70 @@ Invoke-RestMethod -Uri http://localhost:3000/pupils/PUPIL_ID/balance
 - Database unavailable: `503`.
 
 Automated tests cover exact, overpayment, missing-D, idempotency, installment, unknown-pupil, and unavailable-database behavior.
+
+## Task 3 Expo client
+
+The payment and balance screen specification is in
+[docs/screen-spec.md](docs/screen-spec.md). The Expo client displays API-derived
+balances and does not show a payment as confirmed until the server responds
+successfully. It supports cash entry and a server-verified Flutterwave hosted
+checkout flow.
+
+Install dependencies and run the complete local gate:
+
+```powershell
+npm install
+npm test
+npm run check:licenses
+npm audit --audit-level=high
+```
+
+`npm test` compiles the API, type-checks the Expo client, and runs the unit,
+route integration, and dropped-network tests.
+
+The quality workflow runs the dependency audit with a high-severity failure
+threshold. The current transitive Expo `minimatch` advisory is moderate and is
+documented in [docs/dependency-audit.md](docs/dependency-audit.md).
+
+Configure `.env` for the API without committing real provider keys:
+
+```text
+D=2
+FLW_SECRET_KEY=FLWSECK_TEST-your-test-secret
+FLW_REDIRECT_URL=https://your-test-callback.example/payment-result
+CLIENT_ORIGIN=http://localhost:8081
+```
+
+Start the API and Expo web client in separate terminals:
+
+```powershell
+npm start
+npm run web --workspace @nafaschool/client
+```
+
+For Expo Go on a phone, set the screen's API address to the computer's LAN
+address (for example `http://192.168.1.20:3000`) and ensure the phone and
+computer share a network. Complete checkout in the provider browser, return to
+the app, enter the transaction ID, and choose **Verify and record**. A failed
+or interrupted verification remains retryable with the same request ID.
+
+The default store is in-memory and data is lost when the process restarts. The
+Flutterwave test path is intended for local validation only until a durable
+database adapter implements payment-intent storage and idempotent payment
+recording. See [docs/decision-record-3.md](docs/decision-record-3.md) for the
+test allocation and deployment limitations.
+
+### Task 3 step branches
+
+The implementation was divided into stacked branches from `task2`:
+
+1. `task3-step-1` — [screen specification](docs/task3-step-1.md)
+2. `task3-step-2` — [Expo screen and API contract](docs/task3-step-2.md)
+3. `task3-step-3` — [verified mobile-money path](docs/task3-step-3.md)
+4. `task3-step-4` — [dependency audit](docs/task3-step-4.md)
+5. `task3-step-5` — [quality gate](docs/task3-step-5.md)
+6. `task3-step-6` — [D=9 defect injection and fix](docs/task3-step-6.md)
+7. `task3-step-7` — [decision and submission record](docs/task3-step-7.md)
+
+Each step branch is based on the previous step. `task3` is the final integration
+branch containing all seven steps.
