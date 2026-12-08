@@ -84,6 +84,48 @@ test("payment is idempotent and balance is computed on the server", async () => 
   });
 });
 
+test("pupil list supports the client's empty and selection states", async () => {
+  await withD("2", async () => {
+    const store = new MemoryStore();
+    const server = await start(store);
+    try {
+      assert.deepEqual((await request(server, "GET", "/pupils")).body, { pupils: [] });
+      await store.createPupil({
+        name: "Awa Diallo",
+        className: "CM2",
+        guardianName: "Mariama Diallo",
+        guardianPhone: "+224700000000",
+      });
+      assert.equal((await request(server, "GET", "/pupils")).body.pupils.length, 1);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});
+
+test("API CORS preflight allows the configured client origin only", async () => {
+  await withD("2", async () => {
+    const store = new MemoryStore();
+    const server = await start(store);
+    try {
+      const address = `http://127.0.0.1:${server.address().port}/pupils`;
+      const allowed = await fetch(address, {
+        method: "OPTIONS",
+        headers: { Origin: "http://localhost:8081" },
+      });
+      assert.equal(allowed.status, 204);
+      assert.equal(allowed.headers.get("access-control-allow-origin"), "http://localhost:8081");
+      const denied = await fetch(address, {
+        method: "OPTIONS",
+        headers: { Origin: "https://other.example" },
+      });
+      assert.equal(denied.headers.get("access-control-allow-origin"), null);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});
+
 test("rejects unknown pupil, invalid amount, overpayment, and installment limit", async () => {
   await withD("2", async () => {
     const store = new MemoryStore();

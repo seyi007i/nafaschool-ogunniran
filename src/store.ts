@@ -24,6 +24,7 @@ export interface Store {
     guardianName: string;
     guardianPhone: string;
   }): Promise<PupilRecord>;
+  listPupils(): Promise<readonly PupilRecord[]>;
   findPupil(id: string): Promise<PupilRecord | undefined>;
   findPaymentByRequestId(requestId: string): Promise<PaymentRecord | undefined>;
   recordPayment(input: {

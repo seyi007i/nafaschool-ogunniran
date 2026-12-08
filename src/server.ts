@@ -53,6 +53,10 @@ export class MemoryStore implements Store {
     return this.pupils.get(id);
   }
 
+  async listPupils(): Promise<readonly PupilRecord[]> {
+    return [...this.pupils.values()];
+  }
+
   async findPaymentByRequestId(requestId: string): Promise<PaymentRecord | undefined> {
     return this.paymentsByRequest.get(requestId);
   }
@@ -111,12 +115,30 @@ function send(response: ServerResponse, status: number, body: unknown): void {
 
 export function createApp(store: Store, isDatabaseAvailable: () => boolean = () => true) {
   return createServer(async (request, response) => {
+    const allowedOrigin = process.env.CLIENT_ORIGIN ?? "http://localhost:8081";
+    if (!request.headers.origin || request.headers.origin === allowedOrigin) {
+      response.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+      response.setHeader("Vary", "Origin");
+      response.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      response.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    }
+    if (request.method === "OPTIONS") {
+      response.writeHead(204);
+      response.end();
+      return;
+    }
+
     try {
       if (!isDatabaseAvailable()) {
         throw new HttpError(503, "Database unavailable.");
       }
 
       const url = new URL(request.url ?? "/", "http://localhost");
+      if (request.method === "GET" && url.pathname === "/pupils") {
+        send(response, 200, { pupils: await store.listPupils() });
+        return;
+      }
+
       if (request.method === "POST" && url.pathname === "/pupils") {
         const body = await readJson(request);
         const name = typeof body.name === "string" ? body.name.trim() : "";
