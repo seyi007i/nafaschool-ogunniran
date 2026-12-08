@@ -8,11 +8,12 @@ the subsequent repair.
 
 ## Gate evidence
 
-The route integration test sends a payment greater than the full remaining term
-fee before any installment is recorded and expects HTTP `409`. Under the
-injected defect the route accepts and records it, so the test fails with an
-actual `201` instead of `409`. The overpayment check is restored in the fix
-commit on this same branch.
+The route integration test sends `55,001 XOF` against the `55,000 XOF` fee
+before any installment is recorded and expects HTTP `409`. Under the injected
+defect the route accepts and records it, so `npm test` fails with an actual
+`201` instead of `409` (16 tests pass, 1 fails). The cash and mobile-money
+overpayment checks are restored in the fix commit on this same branch; rerun
+the full gate after that fix.
 
 ## Submission limitation
 
