@@ -10,7 +10,8 @@
     "build": "tsc",
     "start": "npm run build && node --env-file=.env dist/server.js",
     "typecheck:client": "npm run typecheck --workspace @nafaschool/client",
-    "test": "npm run build && npm run typecheck:client && node --test test/*.test.js client/test/*.test.js"
+    "test": "npm run build && npm run typecheck:client && node --test test/*.test.js client/test/*.test.js",
+    "check:licenses": "node scripts/check-licenses.js"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
