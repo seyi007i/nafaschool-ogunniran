@@ -25,8 +25,8 @@ function request(server, method, path, body) {
   }));
 }
 
-async function start(store, available = true) {
-  const server = createApp(store, () => available);
+async function start(store, available = true, provider) {
+  const server = createApp(store, () => available, provider);
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   return server;
 }
@@ -126,6 +126,104 @@ test("API CORS preflight allows the configured client origin only", async () => 
   });
 });
 
+test("mobile money is recorded only after provider verification and remains idempotent", async () => {
+  await withD("2", async () => {
+    const store = new MemoryStore();
+    const provider = {
+      async createCheckout(intent) {
+        return `https://checkout.test/${intent.providerReference}`;
+      },
+      async verifyTransaction(transactionId) {
+        assert.equal(transactionId, "provider-tx-1");
+        return {
+          status: "successful",
+          txRef: "nafa-mobile-1",
+          amount: 20_000,
+          currency: "XOF",
+        };
+      },
+    };
+    const server = await start(store, true, provider);
+    try {
+      const pupil = await store.createPupil({
+        name: "Awa Diallo",
+        className: "CM2",
+        guardianName: "Mariama Diallo",
+        guardianPhone: "+224700000000",
+      });
+      const checkout = await request(server, "POST", "/mobile-money/checkout", {
+        pupilId: pupil.id,
+        amount: 20_000,
+        email: "parent@example.test",
+        requestId: "mobile-1",
+      });
+      assert.equal(checkout.status, 201);
+      assert.equal(checkout.body.checkoutUrl, "https://checkout.test/nafa-mobile-1");
+      assert.equal((await store.listPayments(pupil.id)).length, 0);
+
+      const body = { requestId: "mobile-1", transactionId: "provider-tx-1" };
+      const verified = await request(server, "POST", "/payments/verify", body);
+      const repeated = await request(server, "POST", "/payments/verify", body);
+      assert.equal(verified.status, 201);
+      assert.equal(verified.body.method, "mobile_money");
+      assert.equal(repeated.status, 200);
+      assert.equal(repeated.body.id, verified.body.id);
+      assert.equal((await store.listPayments(pupil.id)).length, 1);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});
+
+test("mobile-money verification rejects mismatches and never records an unverified payment", async () => {
+  await withD("2", async () => {
+    const store = new MemoryStore();
+    const provider = {
+      async createCheckout() {
+        return "https://checkout.test/payment";
+      },
+      async verifyTransaction() {
+        return {
+          status: "failed",
+          txRef: "nafa-not-the-right-ref",
+          amount: 20_000,
+          currency: "XOF",
+        };
+      },
+    };
+    const server = await start(store, true, provider);
+    try {
+      const pupil = await store.createPupil({
+        name: "Awa Diallo",
+        className: "CM2",
+        guardianName: "Mariama Diallo",
+        guardianPhone: "+224700000000",
+      });
+      await request(server, "POST", "/mobile-money/checkout", {
+        pupilId: pupil.id,
+        amount: 20_000,
+        email: "parent@example.test",
+        requestId: "mobile-fail",
+      });
+      const direct = await request(server, "POST", "/payments", {
+        pupilId: pupil.id,
+        amount: 20_000,
+        method: "mobile_money",
+        requestId: "bypass",
+      });
+      const failed = await request(server, "POST", "/payments/verify", {
+        requestId: "mobile-fail",
+        transactionId: "provider-tx-fail",
+      });
+      assert.equal(direct.status, 400);
+      assert.equal(failed.status, 409);
+      assert.equal((await store.listPayments(pupil.id)).length, 0);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+});
+
 test("rejects unknown pupil, invalid amount, overpayment, and installment limit", async () => {
   await withD("2", async () => {
     const store = new MemoryStore();
@@ -142,6 +240,9 @@ test("rejects unknown pupil, invalid amount, overpayment, and installment limit"
       assert.equal((await request(server, "POST", "/payments", {
         pupilId: pupil.id, amount: 0, method: "cash", requestId: "zero",
       })).status, 400);
+      assert.equal((await request(server, "POST", "/payments", {
+        pupilId: pupil.id, amount: 55_001, method: "cash", requestId: "over-before-installments",
+      })).status, 409);
       assert.equal((await request(server, "POST", "/payments", {
         pupilId: pupil.id, amount: 30_000, method: "cash", requestId: "one",
       })).status, 201);

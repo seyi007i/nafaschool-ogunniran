@@ -21,6 +21,18 @@ CREATE TABLE IF NOT EXISTS pupil (
   fee_schedule_id UUID NOT NULL REFERENCES fee_schedule(id)
 );
 
+CREATE TABLE IF NOT EXISTS payment_intent (
+  request_id TEXT PRIMARY KEY,
+  pupil_id UUID NOT NULL REFERENCES pupil(id),
+  amount BIGINT NOT NULL CHECK (amount > 0),
+  currency TEXT NOT NULL,
+  provider_reference TEXT NOT NULL UNIQUE,
+  email TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'recorded')),
+  provider_transaction_id TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS payment (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   pupil_id UUID NOT NULL REFERENCES pupil(id),

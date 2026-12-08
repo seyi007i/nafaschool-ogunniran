@@ -17,6 +17,15 @@ export interface PaymentRecord {
   recordedAt: string;
 }
 
+export interface PaymentIntentRecord {
+  requestId: string;
+  pupilId: string;
+  amount: number;
+  currency: string;
+  providerReference: string;
+  email: string;
+}
+
 export interface Store {
   createPupil(input: {
     name: string;
@@ -27,6 +36,8 @@ export interface Store {
   listPupils(): Promise<readonly PupilRecord[]>;
   findPupil(id: string): Promise<PupilRecord | undefined>;
   findPaymentByRequestId(requestId: string): Promise<PaymentRecord | undefined>;
+  createPaymentIntent(input: PaymentIntentRecord): Promise<PaymentIntentRecord>;
+  findPaymentIntent(requestId: string): Promise<PaymentIntentRecord | undefined>;
   recordPayment(input: {
     pupilId: string;
     amount: number;
