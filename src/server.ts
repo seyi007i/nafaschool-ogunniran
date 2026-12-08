@@ -205,10 +205,6 @@ export function createApp(
         if (!pupil) throw new HttpError(404, "Pupil not found.");
 
         const previousPayments = await store.listPayments(pupilId);
-        const totalPaid = previousPayments.reduce((total, payment) => total + payment.amount, amount as number);
-        if (totalPaid > pupil.fee) {
-          throw new HttpError(409, "Payment would overpay the term fee.");
-        }
         if (previousPayments.length >= pupil.installmentsAllowed) {
           throw new HttpError(409, "The pupil has reached the allowed payment installment count.");
         }
@@ -250,11 +246,7 @@ export function createApp(
           throw new HttpError(409, "requestId is already associated with a different payment.");
         }
         const previousPayments = await store.listPayments(pupilId);
-        const totalPaid = previousPayments.reduce((total, payment) => total + payment.amount, 0);
-        if (
-          previousPayments.length >= pupil.installmentsAllowed ||
-          totalPaid + (amount as number) > pupil.fee
-        ) {
+        if (previousPayments.length >= pupil.installmentsAllowed) {
           throw new HttpError(409, "Payment exceeds the remaining fee or installment limit.");
         }
         const intent = existingIntent ?? await store.createPaymentIntent({
@@ -307,11 +299,7 @@ export function createApp(
         const pupil = await store.findPupil(intent.pupilId);
         if (!pupil) throw new HttpError(404, "Pupil not found.");
         const previousPayments = await store.listPayments(intent.pupilId);
-        const totalPaid = previousPayments.reduce((total, payment) => total + payment.amount, 0);
-        if (
-          previousPayments.length >= pupil.installmentsAllowed ||
-          totalPaid + intent.amount > pupil.fee
-        ) {
+        if (previousPayments.length >= pupil.installmentsAllowed) {
           throw new HttpError(409, "Payment exceeds the remaining fee or installment limit.");
         }
         const payment = await store.recordPayment({
