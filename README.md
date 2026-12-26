@@ -109,6 +109,40 @@ database adapter implements payment-intent storage and idempotent payment
 recording. See [docs/decision-record-3.md](docs/decision-record-3.md) for the
 test allocation and deployment limitations.
 
+## Task 4 governance and fresh setup
+
+From a fresh clone, use PowerShell:
+
+```powershell
+npm ci
+Copy-Item .env.example .env
+npm test
+npm run check:licenses
+npm audit --audit-level=high
+npm run build:web --workspace @nafaschool/client
+```
+
+The example environment sets `D=2` and uses no real payment credentials. Start
+the API and web client in separate terminals:
+
+```powershell
+npm start
+npm run web --workspace @nafaschool/client
+```
+
+At `http://localhost:8081`, enroll a pupil with synthetic test details, record
+a cash payment, and check the balance returned by the server. Flutterwave
+mobile-money checkout requires approved test credentials in `.env`; never put
+credentials, pupil/guardian details, or payment references in AI prompts or
+committed files. The in-memory store clears when the API process restarts.
+
+Governance documents: [scope](docs/scope.md), [AI-use policy](docs/ai-use-policy.md),
+[Decision Record 04](docs/decision-record-4.md), [governance artifact](docs/governance-artifact.md),
+and [DORA outcomes](docs/dora.md). Test, audit, and license outputs are under
+[docs/review-evidence](docs/review-evidence/README.md). GitHub Insights
+screenshots and a blocked-PR screenshot were not available; their status is
+recorded rather than fabricated.
+
 ### Task 3 step branches
 
 The implementation was divided into stacked branches from `task2`:

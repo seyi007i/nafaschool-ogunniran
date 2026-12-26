@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   confirmMobileMoneyPayment,
+  createPupil,
   initialPaymentState,
   loadPupils,
 } from "../src/payment-flow.js";
@@ -16,6 +17,33 @@ test("empty pupil list is returned for the screen's empty state", async () => {
     json: async () => ({ pupils: [] }),
   }));
   assert.deepEqual(pupils, []);
+});
+
+test("enrollment reports success only when the API returns a pupil record", async () => {
+  const pupil = await createPupil("http://school.test", {
+    name: "Test Pupil",
+    className: "CM2",
+    guardianName: "Test Guardian",
+    guardianPhone: "+224000000000",
+  }, async (_url, options) => {
+    assert.equal(options.method, "POST");
+    assert.equal(JSON.parse(options.body).name, "Test Pupil");
+    return {
+      ok: true,
+      json: async () => ({ pupil: { id: "pupil-1", name: "Test Pupil" } }),
+    };
+  });
+  assert.equal(pupil.id, "pupil-1");
+
+  await assert.rejects(
+    createPupil("http://school.test", {
+      name: "Test Pupil",
+      className: "CM2",
+      guardianName: "Test Guardian",
+      guardianPhone: "+224000000000",
+    }, async () => ({ ok: true, json: async () => ({}) })),
+    /invalid pupil record/,
+  );
 });
 
 test("a dropped network during verification is an error, never a successful payment", async () => {
