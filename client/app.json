@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "NafaSchool",
+    "slug": "nafaschool",
+    "version": "1.0.0",
+    "scheme": "nafaschool",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true
+  }
+}

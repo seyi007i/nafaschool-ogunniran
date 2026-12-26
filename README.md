@@ -18,3 +18,42 @@ The TypeScript function `getOutstandingBalance` calculates a termly fee as `45,0
 
 Run `npm test` to compile the function and execute its unit tests.
 
+## Task 2 API
+
+The server is a small modular HTTP API with a PostgreSQL-compatible storage boundary. The in-memory adapter is used for local tests; Neon PostgreSQL is the intended production store.
+
+The architecture is documented in [architecture.png](docs/architecture.png).
+
+### Neon setup
+
+1. Create a free Neon project and database.
+2. Add `DATABASE_URL=postgresql://...` to the local `.env` file.
+3. Run the statements in [sql/schema.sql](./sql/schema.sql) in the Neon SQL editor.
+4. Keep `D=2` in `.env`; it defines a `55,000 XOF` fee and `2` allowed installments.
+5. Never commit `.env` or a real connection string.
+
+### Run and test
+
+```powershell
+npm test
+npm start
+```
+
+Example requests:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/pupils -ContentType "application/json" -Body '{"name":"Awa Diallo","className":"CM2","guardianName":"Mariama Diallo","guardianPhone":"+224700000000"}'
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/payments -ContentType "application/json" -Body '{"pupilId":"PUPIL_ID","amount":20000,"method":"mobile_money","requestId":"receipt-001"}'
+Invoke-RestMethod -Uri http://localhost:3000/pupils/PUPIL_ID/balance
+```
+
+### API outcomes
+
+- Missing pupil fields: `400` with a clear validation message.
+- Unknown pupil: `404`.
+- Zero or negative amount: `400`.
+- More than `D` installments or payment beyond the term fee: `409`.
+- Repeat payment with the same `requestId`: original payment returned, no duplicate record.
+- Database unavailable: `503`.
+
+Automated tests cover exact, overpayment, missing-D, idempotency, installment, unknown-pupil, and unavailable-database behavior.
