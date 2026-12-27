@@ -88,6 +88,11 @@ export default function App() {
     }
   }
 
+  function selectPupil(pupilId: string) {
+    if (pupilId !== state.selectedPupilId) setAmount("");
+    void refresh(pupilId);
+  }
+
   async function refreshBalance() {
     if (!state.selectedPupilId) return false;
     try {
@@ -118,6 +123,7 @@ export default function App() {
         method: "cash",
         requestId,
       });
+      setAmount("");
       setState((current) => ({ ...current, status: "success", requestId: "" }));
       await refreshBalance();
     } catch (error) {
@@ -175,6 +181,7 @@ export default function App() {
             transactionId: "",
           })),
       );
+      setAmount("");
       await refreshBalance();
     } catch (error) {
       setState((current) => ({
@@ -319,7 +326,7 @@ export default function App() {
                 accessibilityRole="button"
                 disabled={Boolean(state.requestId)}
                 key={pupil.id}
-                onPress={() => void refresh(pupil.id)}
+                onPress={() => selectPupil(pupil.id)}
                 style={[styles.pupil, state.selectedPupilId === pupil.id && styles.selectedPupil]}
               >
                 <Text>{pupil.name}</Text>
