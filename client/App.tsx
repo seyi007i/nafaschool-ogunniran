@@ -256,6 +256,60 @@ export default function App() {
         </Text>
       )}
 
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>Enroll pupil</Text>
+        <TextInput
+          accessibilityLabel="Pupil name"
+          editable={!busy}
+          onChangeText={(name) => setEnrollment((current) => ({ ...current, name }))}
+          placeholder="Pupil name"
+          style={styles.input}
+          value={enrollment.name}
+        />
+        <TextInput
+          accessibilityLabel="Class"
+          editable={!busy}
+          onChangeText={(className) =>
+            setEnrollment((current) => ({ ...current, className }))
+          }
+          placeholder="Class"
+          style={styles.input}
+          value={enrollment.className}
+        />
+        <TextInput
+          accessibilityLabel="Guardian name"
+          editable={!busy}
+          onChangeText={(guardianName) =>
+            setEnrollment((current) => ({ ...current, guardianName }))
+          }
+          placeholder="Guardian name"
+          style={styles.input}
+          value={enrollment.guardianName}
+        />
+        <TextInput
+          accessibilityLabel="Guardian phone"
+          editable={!busy}
+          keyboardType="phone-pad"
+          onChangeText={(guardianPhone) =>
+            setEnrollment((current) => ({ ...current, guardianPhone }))
+          }
+          placeholder="Guardian phone"
+          style={styles.input}
+          value={enrollment.guardianPhone}
+        />
+        <Button
+          disabled={
+            busy ||
+            !enrollment.name.trim() ||
+            !enrollment.className.trim() ||
+            !enrollment.guardianName.trim() ||
+            !enrollment.guardianPhone.trim()
+          }
+          label="Enroll pupil"
+          onPress={() => void enrollPupil()}
+        />
+      </View>
+
       {state.pupils.length > 0 && (
         <View style={styles.card}>
           <Text style={styles.label}>Pupil</Text>
@@ -282,60 +336,6 @@ export default function App() {
               </Text>
             </View>
           )}
-
-          <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Enroll pupil</Text>
-            <TextInput
-              accessibilityLabel="Pupil name"
-              editable={!busy}
-              onChangeText={(name) => setEnrollment((current) => ({ ...current, name }))}
-              placeholder="Pupil name"
-              style={styles.input}
-              value={enrollment.name}
-            />
-            <TextInput
-              accessibilityLabel="Class"
-              editable={!busy}
-              onChangeText={(className) =>
-                setEnrollment((current) => ({ ...current, className }))
-              }
-              placeholder="Class"
-              style={styles.input}
-              value={enrollment.className}
-            />
-            <TextInput
-              accessibilityLabel="Guardian name"
-              editable={!busy}
-              onChangeText={(guardianName) =>
-                setEnrollment((current) => ({ ...current, guardianName }))
-              }
-              placeholder="Guardian name"
-              style={styles.input}
-              value={enrollment.guardianName}
-            />
-            <TextInput
-              accessibilityLabel="Guardian phone"
-              editable={!busy}
-              keyboardType="phone-pad"
-              onChangeText={(guardianPhone) =>
-                setEnrollment((current) => ({ ...current, guardianPhone }))
-              }
-              placeholder="Guardian phone"
-              style={styles.input}
-              value={enrollment.guardianPhone}
-            />
-            <Button
-              disabled={
-                busy ||
-                !enrollment.name.trim() ||
-                !enrollment.className.trim() ||
-                !enrollment.guardianName.trim() ||
-                !enrollment.guardianPhone.trim()
-              }
-              label="Enroll pupil"
-              onPress={() => void enrollPupil()}
-            />
-          </View>
 
           <Text style={styles.label}>Payment amount (XOF)</Text>
           <TextInput
