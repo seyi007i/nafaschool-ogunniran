@@ -41,6 +41,16 @@ export function loadBalance(
   pupilId: string,
   fetchImpl?: typeof fetch,
 ): Promise<BalanceRecord>;
+export function createPupil(
+  apiUrl: string,
+  pupil: {
+    name: string;
+    className: string;
+    guardianName: string;
+    guardianPhone: string;
+  },
+  fetchImpl?: typeof fetch,
+): Promise<PupilRecord>;
 export function recordCashPayment(
   apiUrl: string,
   payment: { pupilId: string; amount: number; method: "cash"; requestId: string },

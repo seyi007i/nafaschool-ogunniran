@@ -12,6 +12,7 @@ import { StatusBar } from "expo-status-bar";
 import {
   initialPaymentState,
   confirmMobileMoneyPayment,
+  createPupil,
   loadBalance,
   loadPupils,
   recordCashPayment,
@@ -27,7 +28,37 @@ export default function App() {
   const [apiUrl, setApiUrl] = useState(defaultApiUrl);
   const [email, setEmail] = useState("");
   const [amount, setAmount] = useState("");
+  const [enrollment, setEnrollment] = useState({
+    name: "",
+    className: "",
+    guardianName: "",
+    guardianPhone: "",
+  });
+  const [enrollmentMessage, setEnrollmentMessage] = useState("");
+  const [enrollmentError, setEnrollmentError] = useState("");
   const [state, setState] = useState<PaymentState>(initialState);
+
+  async function enrollPupil() {
+    setEnrollmentMessage("");
+    setEnrollmentError("");
+    setState((current) => ({ ...current, status: "loading" }));
+    try {
+      const pupil = await createPupil(apiUrl.replace(/\/$/, ""), enrollment);
+      setEnrollment({
+        name: "",
+        className: "",
+        guardianName: "",
+        guardianPhone: "",
+      });
+      setEnrollmentMessage(`Enrolled ${pupil.name}.`);
+      await refresh(pupil.id);
+    } catch (error) {
+      setState((current) => ({ ...current, status: "idle" }));
+      setEnrollmentError(
+        error instanceof Error ? error.message : "Pupil enrollment failed.",
+      );
+    }
+  }
 
   async function refresh(pupilId?: string) {
     setState((current) => ({ ...current, status: "loading", error: "" }));
@@ -55,6 +86,11 @@ export default function App() {
         error: error instanceof Error ? error.message : "Unable to load payment information.",
       }));
     }
+  }
+
+  function selectPupil(pupilId: string) {
+    if (pupilId !== state.selectedPupilId) setAmount("");
+    void refresh(pupilId);
   }
 
   async function refreshBalance() {
@@ -87,6 +123,7 @@ export default function App() {
         method: "cash",
         requestId,
       });
+      setAmount("");
       setState((current) => ({ ...current, status: "success", requestId: "" }));
       await refreshBalance();
     } catch (error) {
@@ -144,6 +181,7 @@ export default function App() {
             transactionId: "",
           })),
       );
+      setAmount("");
       await refreshBalance();
     } catch (error) {
       setState((current) => ({
@@ -195,7 +233,7 @@ export default function App() {
       )}
       {state.status === "empty" && (
         <Text accessibilityRole="alert" style={styles.message}>
-          No pupils are registered yet. Add a pupil in the school records, then retry.
+          No pupils are registered yet. Enroll the first pupil using the form below.
         </Text>
       )}
       {state.status === "error" && (
@@ -203,6 +241,16 @@ export default function App() {
           <Text style={styles.error}>{state.error}</Text>
           <Button disabled={busy} label="Retry" onPress={retry} />
         </View>
+      )}
+      {enrollmentMessage !== "" && (
+        <Text accessibilityRole="status" style={styles.success}>
+          {enrollmentMessage}
+        </Text>
+      )}
+      {enrollmentError !== "" && (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {enrollmentError}
+        </Text>
       )}
       {state.status === "success" && (
         <Text accessibilityRole="status" style={styles.success}>
@@ -215,6 +263,60 @@ export default function App() {
         </Text>
       )}
 
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>Enroll pupil</Text>
+        <TextInput
+          accessibilityLabel="Pupil name"
+          editable={!busy}
+          onChangeText={(name) => setEnrollment((current) => ({ ...current, name }))}
+          placeholder="Pupil name"
+          style={styles.input}
+          value={enrollment.name}
+        />
+        <TextInput
+          accessibilityLabel="Class"
+          editable={!busy}
+          onChangeText={(className) =>
+            setEnrollment((current) => ({ ...current, className }))
+          }
+          placeholder="Class"
+          style={styles.input}
+          value={enrollment.className}
+        />
+        <TextInput
+          accessibilityLabel="Guardian name"
+          editable={!busy}
+          onChangeText={(guardianName) =>
+            setEnrollment((current) => ({ ...current, guardianName }))
+          }
+          placeholder="Guardian name"
+          style={styles.input}
+          value={enrollment.guardianName}
+        />
+        <TextInput
+          accessibilityLabel="Guardian phone"
+          editable={!busy}
+          keyboardType="phone-pad"
+          onChangeText={(guardianPhone) =>
+            setEnrollment((current) => ({ ...current, guardianPhone }))
+          }
+          placeholder="Guardian phone"
+          style={styles.input}
+          value={enrollment.guardianPhone}
+        />
+        <Button
+          disabled={
+            busy ||
+            !enrollment.name.trim() ||
+            !enrollment.className.trim() ||
+            !enrollment.guardianName.trim() ||
+            !enrollment.guardianPhone.trim()
+          }
+          label="Enroll pupil"
+          onPress={() => void enrollPupil()}
+        />
+      </View>
+
       {state.pupils.length > 0 && (
         <View style={styles.card}>
           <Text style={styles.label}>Pupil</Text>
@@ -224,7 +326,7 @@ export default function App() {
                 accessibilityRole="button"
                 disabled={Boolean(state.requestId)}
                 key={pupil.id}
-                onPress={() => void refresh(pupil.id)}
+                onPress={() => selectPupil(pupil.id)}
                 style={[styles.pupil, state.selectedPupilId === pupil.id && styles.selectedPupil]}
               >
                 <Text>{pupil.name}</Text>
@@ -334,6 +436,7 @@ const styles = StyleSheet.create({
   subtitle: { color: "#4c5c55", marginBottom: 20, marginTop: 6 },
   card: { backgroundColor: "#fff", borderRadius: 12, marginTop: 20, padding: 16 },
   label: { color: "#263b34", fontWeight: "600", marginBottom: 6, marginTop: 12 },
+  sectionTitle: { color: "#143d32", fontSize: 18, fontWeight: "700", marginBottom: 4 },
   input: { backgroundColor: "#fff", borderColor: "#cbd5cf", borderRadius: 8, borderWidth: 1, padding: 12 },
   button: { alignItems: "center", backgroundColor: "#176b50", borderRadius: 8, marginTop: 10, padding: 13 },
   disabledButton: { backgroundColor: "#8da69a" },

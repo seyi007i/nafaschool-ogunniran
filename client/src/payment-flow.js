@@ -38,6 +38,19 @@ export async function loadBalance(apiUrl, pupilId, fetchImpl = fetch) {
   return readJson(response);
 }
 
+export async function createPupil(apiUrl, pupil, fetchImpl = fetch) {
+  const response = await fetchImpl(`${apiUrl}/pupils`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(pupil),
+  });
+  const result = await readJson(response);
+  if (!result.pupil || typeof result.pupil.id !== "string") {
+    throw new Error("The server returned an invalid pupil record.");
+  }
+  return result.pupil;
+}
+
 export async function recordCashPayment(apiUrl, payment, fetchImpl = fetch) {
   const response = await fetchImpl(`${apiUrl}/payments`, {
     method: "POST",

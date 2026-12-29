@@ -11,7 +11,7 @@ server response.
 | Idle | API address, pupil selector, current fee, amount paid, outstanding balance, amount and payment method controls. | Load pupils, select a pupil, record cash, or start mobile-money checkout. |
 | Loading | A progress indicator and the message "Loading. Payment is not yet confirmed." Payment controls are disabled. | On success, show the API result; on failure, show Error. |
 | Success | "Payment confirmed by the server." and the refreshed balance. | The success state is reached only after the API returns a recorded payment. |
-| Empty | "No pupils are registered yet. Add a pupil in the school records, then retry." | Retry loading after pupils have been added. |
+| Empty | "No pupils are registered yet. Enroll the first pupil using the form below." | Complete the enrollment form or retry loading. |
 | Error | A visible server/network error and a Retry action. | Retry the failed balance/list request, checkout request, or verification using the same request ID and transaction ID. |
 
 Mobile-money checkout has an additional pending state. It tells Mariama to
@@ -23,6 +23,7 @@ available for retry; the server's idempotency key prevents duplicate recording.
 ## Contract
 
 - `GET /pupils` provides the selectable pupil list and the empty state.
+- `POST /pupils` enrolls the pupil from the screen's enrollment form.
 - `GET /pupils/:id/balance` provides the displayed fee, paid amount, and balance.
 - `POST /payments` records cash payments; mobile-money payments are rejected on
   this route to prevent bypassing provider verification.
